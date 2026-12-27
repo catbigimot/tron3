@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ТРОН — Настільна гра v2.0</title>
+<style>
+  :root{
+    --panel:#191512; --panel2:#221c17; --panel3:#2b231c; --line:#3a2f26;
+    --ink:#e8ddc9; --dim:#9c8f7c; --gold:#e0ae4e; --blood:#c14734;
+    --green:#6aa864; --blue:#5c8bb5; --violet:#9a7cc4;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink); min-height:100vh;
+    background:radial-gradient(1200px 800px at 50% -20%, #271e16, #0d0b09 65%) fixed;
+    font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  h1,h2,h3{margin:0; font-weight:600}
+  button{
+    font:inherit; color:var(--ink); background:var(--panel3); border:1px solid var(--line);
+    padding:8px 14px; border-radius:6px; cursor:pointer; transition:.15s;
+  }
+  button:hover:not(:disabled){background:#3a2f26; border-color:var(--gold); color:#fff; transform:translateY(-1px)}
+  button:active:not(:disabled){transform:translateY(0)}
+  button:disabled{opacity:.35; cursor:not-allowed}
+  button.primary{background:linear-gradient(#7a5a22,#5b4118); border-color:#a37c2f; color:#ffe9bd; font-weight:600}
+  button.primary:hover:not(:disabled){background:linear-gradient(#96702b,#6d4e1d); color:#fff}
+  button.tiny{padding:3px 8px; font-size:11px; border-radius:4px}
+  button.danger{border-color:#6b2a20; color:#e6b3a8}
+  button.magic{border-color:#4a3a63; color:#c3b1e0}
+  button.ghost{background:transparent; border-color:var(--line); color:var(--dim)}
+  button.ghost:hover:not(:disabled){color:var(--ink); border-color:var(--gold); background:var(--panel2)}
+
+  header{
+    display:flex; align-items:center; gap:12px; padding:10px 18px;
+    border-bottom:1px solid var(--line); background:linear-gradient(#191512,#131009);
+    flex-wrap:wrap;
+  }
+  header h1{font-size:16px; color:var(--gold); letter-spacing:.26em}
+  .hcontrols{display:flex; gap:6px; align-items:center}
+  .spacer{flex:1}
+  .status{font-size:12.5px; color:var(--dim); text-align:right}
+  .status b{color:var(--ink)}
+  .status .gold{color:var(--gold)}
+
+  .board{display:grid; grid-template-columns:minmax(340px,1.08fr) minmax(320px,1fr) 290px; gap:14px; padding:14px; align-items:start}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px}
+  .panel > h3{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin-bottom:9px}
+
+  .pcard{border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--panel2); transition:.2s}
+  .pcard.turn{border-color:var(--gold); background:linear-gradient(#2c2317,#1e1811); box-shadow:0 0 12px rgba(224,174,78,.15)}
+  .pcard.boss{border-color:#8a5f1d; background:linear-gradient(#33240f,#1d1509)}
+  .phead{display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:13px}
+  .pname{font-weight:600}
+  .pstat{font-size:11.5px; color:var(--dim); margin:3px 0 5px}
+  .pstat b{color:var(--ink)}
+  .chips{display:flex; flex-wrap:wrap; gap:4px}
+  .chip{font-size:10.5px; padding:2px 6px; border-radius:4px; background:#2f2519; border:1px solid #453522; color:#d8c49a; cursor:default}
+  .chip.empty{opacity:.35}
+  .chip.spell{background:#241d33; border-color:#463a5e; color:#cbb9ea}
+  .chip.relic{background:#1a2b3c; border-color:#2a4a6c; color:#a2cbef}
+  .chip.pack{background:#2a2115; border-color:#5a4426; color:#e3c894}
+  .chip.bad{background:#3a1c17; border-color:#63291f; color:#e6a08f}
+  .chip.good{background:#1e3220; border-color:#33512f; color:#a9d3a2}
+
+  .center{min-height:420px}
+  .turn-head{font-size:12.5px; color:var(--dim); margin-bottom:10px}
+  .turn-head b{color:var(--gold)}
+  .big{font-size:24px; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:12.5px; margin-bottom:14px}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .act-btn{display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:140px; padding:10px 12px}
+  .act-btn small{color:var(--dim); font-size:10.5px}
+  .act-btn b{font-size:13.5px}
+  .spellbar{margin-top:14px; padding:10px 11px; border:1px solid #463a5e; border-radius:8px; background:#1b1730}
+  .sbtitle{font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:#8f7fb5; margin-bottom:7px}
+  .spellbar button{margin:0 5px 5px 0}
+
+  .setup{display:flex; flex-direction:column; gap:10px; align-items:center; margin:26px 0}
+  .setuprow{display:flex; align-items:center; gap:12px}
+  .namein{background:#120f0c; border:1px solid var(--line); color:var(--ink);
+    padding:10px 14px; border-radius:8px; font:inherit; width:240px; text-align:center}
+  .namein:focus{outline:none; border-color:var(--gold)}
+
+  .monster{border:1px solid #5c2a20; border-radius:10px; padding:14px 16px; margin-bottom:12px;
+    background:linear-gradient(160deg,#2a1712,#1b100d)}
+  .monster.boss{background:linear-gradient(160deg,#33240f,#1b1207); border-color:#8a5f1d}
+  .monster h2{font-size:20px; margin-bottom:2px}
+  .mtype{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--blood)}
+  .monster.boss .mtype{color:var(--gold)}
+
+  .die-wrap{display:flex; align-items:center; gap:12px; margin:10px 0}
+  .die{
+    display:inline-flex; align-items:center; justify-content:center; width:54px; height:54px; border-radius:10px;
+    font-size:26px; font-weight:700; border:2px solid var(--line); background:#120f0c;
+    box-shadow:inset 0 0 12px rgba(0,0,0,.6); transition:.15s;
+  }
+  .die.crit{color:var(--gold); border-color:var(--gold); box-shadow:0 0 16px rgba(224,174,78,.45)}
+  .die.fail{color:var(--blood); border-color:var(--blood); box-shadow:0 0 16px rgba(193,71,52,.45)}
+  .die.rolling{animation:shake .08s infinite; border-color:var(--gold); color:#ffe9bd}
+
+  @keyframes shake{
+    0%{transform:rotate(-6deg) scale(1.04)}
+    50%{transform:rotate(6deg) scale(0.98)}
+    100%{transform:rotate(-4deg) scale(1.02)}
+  }
+  @keyframes pulseRing{
+    0%{r:28; opacity:.95}
+    100%{r:44; opacity:0}
+  }
+  .pulse-ring{animation:pulseRing 1.6s infinite ease-out}
+
+  .resultbox{border-radius:10px; padding:16px 18px; border:1px solid var(--line); background:var(--panel2)}
+  .resultbox.win{border-color:#3f6b3a; background:linear-gradient(160deg,#1a2a17,#121a10)}
+  .resultbox.lose{border-color:#7a2e22; background:linear-gradient(160deg,#2a1512,#1a0f0d)}
+  .resultbox h2{font-size:19px; margin-bottom:8px}
+  .resultbox.win h2{color:var(--green)}
+  .resultbox.lose h2{color:var(--blood)}
+  .resultbox p{margin:4px 0; color:#cfc3ad; font-size:13px}
+
+  .lootgrid{display:flex; gap:9px; flex-wrap:wrap; margin-top:10px}
+  .lootcard{border:1px solid var(--line); border-radius:8px; padding:10px 13px; min-width:160px;
+    background:linear-gradient(160deg,#242017,#171310)}
+  .lootcard .lt{font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+  .lootcard .ln{font-size:15px; margin:2px 0}
+  .lootcard .lp{color:var(--gold); font-weight:600; font-size:12px}
+
+  .log{max-height:calc(100vh - 135px); overflow:auto; font-size:11.5px; display:flex; flex-direction:column; gap:4px}
+  .log .l{padding:4px 8px; border-radius:5px; border-left:2px solid var(--line); background:#151210; color:#b8aa93}
+  .log .l.gold{border-color:var(--gold); color:#f0d9a6; background:#1e1710}
+  .log .l.good{border-color:var(--green); color:#b9dcb3}
+  .log .l.bad{border-color:var(--blood); color:#e6b3a8}
+  .log .l.magic{border-color:var(--violet); color:#cdbce8}
+
+  svg.board-svg{width:100%; height:auto; display:block; border-radius:6px}
+
+  .splash{max-width:680px; margin:6vh auto; text-align:center; padding:0 20px}
+  .splash h1{font-size:48px; color:var(--gold); letter-spacing:.3em; margin-bottom:6px; text-shadow:0 4px 20px rgba(224,174,78,.25)}
+  .splash .tag{color:var(--dim); margin-bottom:26px}
+  .splash p{color:#bbae98; text-align:left; margin:12px auto; max-width:540px}
+  .pick{display:flex; gap:10px; justify-content:center; margin-top:24px; flex-wrap:wrap}
+  .pick button{min-width:140px; padding:13px 20px; font-size:15px}
+  details{margin-top:26px; text-align:left; max-width:600px; margin-left:auto; margin-right:auto; color:var(--dim); font-size:12.5px}
+  details summary{cursor:pointer; color:var(--gold); margin-bottom:8px}
+  details li{margin:4px 0}
+
+  @media(max-width:1100px){
+    .board{grid-template-columns:1fr}
+    .log{max-height:220px}
+    .status{text-align:left; width:100%}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+
+const SAVE_KEY = 'tron_boardgame_save_v2';
+
+const CFG = {
+  STEPS: 6,
+  DC: [10, 13, 15, 18, 22, 24],
+  THRONE_DC_BASE: 30,
+  THRONE_DC_MAX: 36,
+  BOSS_ROUNDS: 3,
+  SLEEP_ROUNDS: 3,
+  POCKETS: 2,
+  PACK: 2,
+  TIER: [1, 1, 2, 2, 3, 4]
+};
+
+const PLAYER_COLORS = ['#e0ae4e','#6aa864','#5c8bb5','#c14734'];
+const SIDE_NAMES = ['Південь','Захід','Північ','Схід'];
+
+const d20 = () => 1 + Math.floor(Math.random() * 20);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for(let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Web Audio SFX (without external files)
+let soundOn = true;
+let audioCtx = null;
+function playSFX(type){
+  if(!soundOn) return;
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if(type === 'click'){
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(320, t); osc.frequency.exponentialRampToValueAtTime(160, t+0.05);
+      gain.gain.setValueAtTime(0.08, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.06);
+      osc.start(t); osc.stop(t+0.06);
+    } else if(type === 'roll'){
+      osc.type = 'sine'; osc.frequency.setValueAtTime(220 + Math.random()*180, t);
+      gain.gain.setValueAtTime(0.04, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.04);
+      osc.start(t); osc.stop(t+0.04);
+    } else if(type === 'win'){
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(440, t); osc.frequency.setValueAtTime(554, t+0.09); osc.frequency.setValueAtTime(659, t+0.18);
+      gain.gain.setValueAtTime(0.11, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.35);
+      osc.start(t); osc.stop(t+0.36);
+    } else if(type === 'lose'){
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t); osc.frequency.exponentialRampToValueAtTime(95, t+0.25);
+      gain.gain.setValueAtTime(0.07, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.28);
+      osc.start(t); osc.stop(t+0.29);
+    } else if(type === 'magic'){
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, t); osc.frequency.exponentialRampToValueAtTime(980, t+0.2);
+      gain.gain.setValueAtTime(0.08, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.24);
+      osc.start(t); osc.stop(t+0.25);
+    } else if(type === 'crown'){
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(392, t); osc.frequency.setValueAtTime(494, t+0.12);
+      osc.frequency.setValueAtTime(587, t+0.24); osc.frequency.setValueAtTime(784, t+0.36);
+      gain.gain.setValueAtTime(0.13, t); gain.gain.exponentialRampToValueAtTime(0.001, t+0.65);
+      osc.start(t); osc.stop(t+0.66);
+    }
+  } catch(e){}
+}
+
+const ITEMS_DB = {
+  1:{ weapon:[['Кинджал',1],['Кайло',2]], armor:[['Шкірянка',1],["М'які чоботи",0,'sneak',3]] },
+  2:{ weapon:[['Короткий меч',2],['Сокира',3]], armor:[['Кольчуга',2],['Плащ тіні',1,'sneak',3]] },
+  3:{ weapon:[['Довгий меч',3],['Молот',4]], armor:[['Лускатий',3],['Напівлати',4]] },
+  4:{ weapon:[['Дворучний меч',4],['Меч світанку',6]], armor:[['Лати',4],['Драконяча луска',6]] }
+};
+
+const MONSTERS_POOL = [
+  { n:'Щур-мутант', abi:'fast', txt:'Не можна скрадатись' },
+  { n:'Гоблін-здіймиголова', abi:'drain', txt:'Провал: −1 до наступного кидка' },
+  { n:'Павук Тіней', abi:'web', txt:'Забороняє змінювати смугу' },
+  { n:'Зграя гоблінів', abi:'pack', txt:'DC +1 за кожного претендента поруч' },
+  { n:'Отрок-шаман', abi:'hex', txt:'−2 до кидка' },
+  { n:'Зомбі-повільний', abi:'slow', txt:'Не можна скрадатись' },
+  { n:'Привид', abi:'phase', txt:'Ігнорує броню гравця' },
+  { n:'Мімік', abi:'mimic', txt:'DC +2' },
+  { n:'Василіск', abi:'petrify', txt:'Провал: пропуск ходу' },
+  { n:'Кам’яний Голем', abi:'push', txt:'Провал: відкат на 2 кроки' },
+  { n:'Окультист', abi:'curse', txt:'Провал: −2 до наступного кидка' },
+  { n:'Сирена', abi:'song', txt:'d20: при 1–5 пропуск ходу' },
+  { n:'Троль', abi:'regen', txt:'Провал: DC +1 наступного разу' },
+  { n:'Дуелянт', abi:'duel', txt:'PvP-кидок замість звичайного' },
+  { n:'Дракончик', abi:'breath', txt:'Провал: втрата карти магії' },
+  { n:'Змія-отруйниця', abi:'poison', txt:'Провал: −2 до наступного кидка' },
+  { n:'Кобольд-вартовий', abi:'fast', txt:'Не можна скрадатись' },
+  { n:'Скелет-мечник', abi:'hex', txt:'−2 до кидка' },
+  { n:'Темний Лицар', abi:'phase', txt:'Ігнорує броню' },
+  { n:'Охоронець трону', abi:'push', txt:'Провал: відкат на 2 кроки' },
+  { n:'Гарпія', abi:'drain', txt:'Провал: −1 до наступного кидка' },
+  { n:'Тіньовий вбивця', abi:'mimic', txt:'DC +2' },
+  { n:'Пекельний хорт', abi:'curse', txt:'Провал: −2 до наступного кидка' },
+  { n:'Некромант', abi:'hex', txt:'−2 до кидка' }
+];
+
+const SPELLS = [
+  { n:'Зілля сили', s:'self', e:'bonus', v:5, t:'+5 до свого кидка' },
+  { n:'Друге дихання', s:'self', e:'bonus', v:3, t:'+3 до свого кидка' },
+  { n:'Свиток обходу', s:'self', e:'pass', v:0, t:'Авто-успіх, але без скарбу' },
+  { n:'Зрада', s:'enemy', e:'penalty', v:-5, t:'−5 до чужого кидка' },
+  { n:'Рука в темряві', s:'enemy', e:'steal', v:0, t:'Вкрасти з рюкзака цілі' },
+  { n:'Кайдани', s:'enemy', e:'skip', v:0, t:'Ціль пропускає хід' },
+  { n:'Туман', s:'lane', e:'lanePen', v:-2, t:'−2 усім на смузі' },
+  { n:'Благословення', s:'lane', e:'laneBon', v:2, t:'+2 усім на смузі' },
+  { n:'Затемнення', s:'pyramid', e:'global', v:-2, t:'−2 усім гравцям' },
+  { n:'Землетрус', s:'pyramid', e:'quake', v:0, t:'Усі на крок назад' },
+  { n:'Виклик стража', s:'enemy', e:'summon', v:4, t:'+4 до DC цілі' }
+];
+
+const RELICS_DB = [
+  { n:'Око провидця', t:'+1 до всіх кидків в бою' },
+  { n:'Щит долі', t:'Захист від 1 критичного провалу' },
+  { n:'Чобітки вітру', t:'Безкоштовна зміна смуги' },
+  { n:'Талісман життя', t:'Захист від відкату' }
+];
+
+const THRONE_CARDS = [
+  { n:'Вартовий', e:'guard', t:'+2 до DC трону' },
+  { n:'Прокляття', e:'curse', t:'−3 до наступного кидка' },
+  { n:'Крадіжка', e:'steal', t:'Забирає предмет у випадкового героя' },
+  { n:'Стіна вогню', e:'wall', t:'Пропуск ходу' },
+  { n:'Страх', e:'fear', t:'+3 до DC трону' },
+  { n:'Податок', e:'tax', t:'Скидає магію' },
+  { n:'Зрада крові', e:'swap', t:'Обмін місцями (сходинка та смуга)' }
+];
+
+let S = null;
+let rolling = false;
+
+function saveState(){
+  try { if(S && !S.over) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); else localStorage.removeItem(SAVE_KEY); } catch(e){}
+}
+function loadState(){
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch(e){ return null; }
+}
+
+function shapeEl(i, cx, cy, r, fill, stroke, sw){
+  const k = ((i % 4) + 4) % 4;
+  const st = stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : '';
+  if(k === 0) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"${st}/>`;
+  if(k === 1) return `<rect x="${cx-r}" y="${cy-r}" width="${r*2}" height="${r*2}" rx="3" fill="${fill}"${st}/>`;
+  if(k === 2) return `<polygon points="${cx},${cy-r-1} ${cx+r},${cy+r-1} ${cx-r},${cy+r-1}" fill="${fill}"${st}/>`;
+  return `<polygon points="${cx},${cy-r-1} ${cx+r},${cy} ${cx},${cy+r+1} ${cx-r},${cy}" fill="${fill}"${st}/>`;
+}
+function badge(i){
+  return `<svg width="17" height="17" viewBox="0 0 34 34" style="vertical-align:-3px">${shapeEl(i,17,17,12,PLAYER_COLORS[i % 4],'','')}</svg>`;
+}
+
+function newGame(n, names){
+  const sides = n === 2 ? [0,2] : (n === 3 ? [0,2,1] : [0,2,1,3]);
+  const monsterDeck = shuffle([...MONSTERS_POOL]);
+  const gridMonsters = [];
+  for(let s=0; s<4; s++){
+    gridMonsters[s] = [];
+    for(let step=0; step<CFG.STEPS; step++){
+      const m = monsterDeck.pop() || pick(MONSTERS_POOL);
+      gridMonsters[s][step] = { ...m, regen:0 };
+    }
+  }
+  const throneCardCount = n === 4 ? 10 : (n === 3 ? 7 : 5);
+  const throneDeck = shuffle([...THRONE_CARDS]).slice(0, throneCardCount);
+
+  S = {
+    players: Array.from({length:n}, (_,i)=>({
+      id:i, name:((names && names[i]) ? names[i] : 'Гравець '+(i+1)), side:sides[i], step:0,
+      slots:{ weapon:{slot:'weapon',name:'Іржавий ніж',p:0}, armor:null },
+      relics:[], pocket:[], pack:[], temp:0, debuffNext:0, skip:false, isBoss:false, moved:false, presenceUsed:false
+    })),
+    turn:0, phase:'idle', monsters: gridMonsters, throneDeck: throneDeck, throneTokens: 0,
+    boss:{ playerId:null }, bossRounds: CFG.BOSS_ROUNDS, sleepRounds: CFG.SLEEP_ROUNDS,
+    pend:null, result:null, loot:null, castBy:[], log:[], over:false, winner:null
+  };
+  S.players.forEach(p => { p.pocket.push(makeSpell('Зілля сили')); });
+  log('Гра розпочалася! Трон порожній і спить.', 'gold');
+  playSFX('crown');
+  saveState();
+  render();
+}
+
+function makeSpell(name){
+  const d = SPELLS.find(x => x.n === name) || pick(SPELLS);
+  return { kind:'spell', ...d };
+}
+
+function cur(){ return S.players[S.turn]; }
+function bossPlayer(){ return S.boss.playerId === null ? null : S.players[S.boss.playerId]; }
+function bossExists(){ return S.boss.playerId !== null; }
+function currentThroneDC(){ return Math.min(CFG.THRONE_DC_MAX, CFG.THRONE_DC_BASE + S.throneTokens); }
+
+function gearBonus(p, ctx){
+  const m = (ctx !== 'throne' && ctx !== 'pvp') ? monsterHere(p) : null;
+  let w = p.slots.weapon ? (p.slots.weapon.p + (ctx === 'sneak' && p.slots.weapon.vp ? p.slots.weapon.vp : 0)) : 0;
+  let a = p.slots.armor ? (p.slots.armor.p + (ctx === 'sneak' && p.slots.armor.vp ? p.slots.armor.vp : 0)) : 0;
+  if(m && m.abi === 'phase') a = 0;
+  if(p.step === 5 && p.side === 3){
+    if(w >= a) w = 0; else a = 0;
+  }
+  return w + a;
+}
+
+function playerBonus(p, ctx){
+  let b = p.step + 1 + gearBonus(p, ctx) + p.temp - p.debuffNext;
+  if(p.relics.some(r => r.n === 'Око провидця')) b += 1;
+  return b;
+}
+
+function monsterHere(p){ return (p.step >= 0 && p.step < CFG.STEPS) ? S.monsters[p.side][p.step] : null; }
+function sameSquare(a,b){ return !a.isBoss && !b.isBoss && a.side === b.side && a.step === b.step; }
+function log(msg, cls){ S.log.unshift({ msg, cls: cls || '' }); if(S.log.length > 140) S.log.pop(); }
+
+function drawLoot(step, count){
+  const tier = CFG.TIER[Math.min(step, CFG.STEPS-1)];
+  const out = [];
+  for(let i=0; i<count; i++){
+    const r = Math.random();
+    if(r < 0.25){ out.push(makeSpell()); }
+    else if(r < 0.40){ out.push({ kind:'relic', ...pick(RELICS_DB) }); }
+    else {
+      const slot = Math.random() < 0.5 ? 'weapon' : 'armor';
+      const [name, power, vs, vp] = pick(ITEMS_DB[tier][slot]);
+      out.push({ kind:'item', slot, name, p:power, vs, vp });
+    }
+  }
+  return out;
+}
+
+function grantLoot(step, count){ S.loot = drawLoot(step, count); }
+
+function applyCard(p, card, mode){
+  if(card.kind === 'spell'){
+    if(p.pocket.length < CFG.POCKETS){ p.pocket.push(card); log(`${p.name} бере «${card.n}» у кишеню.`, 'magic'); }
+    else if(p.pack.length < CFG.PACK){ p.pack.push(card); log(`${p.name} кладе «${card.n}» у рюкзак.`); }
+    else log(`${p.name}: рюкзак повний — «${card.n}» скинуто.`, 'bad');
+    return;
+  }
+  if(card.kind === 'relic'){ p.relics.push(card); log(`${p.name} отримує реліквію «${card.n}».`, 'gold'); return; }
+  if(mode === 'pack'){
+    if(p.pack.length < CFG.PACK){ p.pack.push(card); log(`${p.name} кладе «${card.name}» у рюкзак.`); }
+    else log(`${p.name}: рюкзак повний — «${card.name}» скинуто.`, 'bad');
+    return;
+  }
+  const old = p.slots[card.slot];
+  p.slots[card.slot] = card;
+  if(old && old.p > 0){
+    if(p.pack.length < CFG.PACK){ p.pack.push(old); log(`${p.name}: «${old.name}» → у рюкзак.`); }
+    else log(`${p.name} викидає «${old.name}».`);
+  }
+  log(`${p.name} надягає «${card.name}» (+${card.p}).`, 'good');
+}
+
+function loseItem(p){
+  if(p.pack.length) return p.pack.splice(rnd(p.pack.length),1)[0];
+  const keys = ['weapon','armor'].filter(k => p.slots[k] && p.slots[k].p > 0);
+  if(!keys.length) return null;
+  const k = pick(keys);
+  const it = p.slots[k];
+  p.slots[k] = null;
+  return it;
+}
+
+function stepBack(p, amt){
+  if(p.relics.some(r => r.n === 'Талісман життя')) return false;
+  p.step = Math.max(0, p.step - amt);
+  return true;
+}
+
+const ACT = {
+  start(n){ playSFX('click'); renderSetup(n); },
+  resume(){
+    const saved = loadState();
+    if(saved){ S = saved; playSFX('click'); render(); }
+  },
+  toggleSound(){
+    soundOn = !soundOn;
+    if(soundOn) playSFX('click');
+    render();
+  },
+  begin(n){
+    const names = [];
+    document.querySelectorAll('.namein').forEach(el => {
+      const i = Number(el.dataset.i);
+      names[i] = (el.value || '').trim() || ('Гравець ' + (i+1));
+    });
+    newGame(n, names);
+  },
+  move(dir){
+    if(S.phase !== 'idle') return;
+    const p = cur();
+    const m = monsterHere(p);
+    if(m && m.abi === 'web'){ log('Павук Тіней блокує зміну смуги!', 'bad'); playSFX('lose'); render(); return; }
+    if(p.moved && !p.relics.some(r => r.n === 'Чобітки вітру')){ log('Ви вже змінювали смугу цього ходу.', 'bad'); render(); return; }
+    p.side = (p.side + dir + 4) % 4;
+    p.moved = true;
+    log(`${p.name} переходить на смугу ${SIDE_NAMES[p.side]}.`);
+    playSFX('click');
+    saveState();
+    render();
+  },
+  choose(act, arg){
+    if(S.phase !== 'idle') return;
+    const p = cur();
+    if(act === 'pvp'){
+      const target = S.players[arg];
+      if(!sameSquare(p, target)) return;
+      resolvePvp(p, target);
+      return;
+    }
+    if(act === 'throne'){
+      if(p.step !== CFG.STEPS - 1) return;
+      beginEnc(p, { act:'throne', dc: currentThroneDC() });
+      log(`${p.name} іде на штурм трону!`, 'gold');
+      return;
+    }
+    const m = monsterHere(p);
+    let dc = CFG.DC[p.step] + (m && m.regen ? m.regen : 0);
+    if(act === 'sneak'){
+      if(m && (m.abi === 'fast' || m.abi === 'slow')){ log(`${m.n} не дозволяє скрадатися!`, 'bad'); return; }
+      dc -= 4;
+    } else if(act === 'search'){ dc -= 2; }
+    if(m && m.abi === 'mimic') dc += 2;
+    if(m && m.abi === 'pack'){
+      const neighbors = S.players.filter(q => sameSquare(p, q) && q.id !== p.id).length;
+      dc += neighbors;
+    }
+    beginEnc(p, { act, dc });
+  },
+  presence(pid, sign){
+    if(S.phase !== 'enc') return;
+    const roller = cur();
+    const mate = S.players[pid];
+    if(!mate || mate.id === roller.id || !sameSquare(mate, roller) || mate.presenceUsed) return;
+    mate.presenceUsed = true;
+    if(sign > 0){ S.pend.help += 2; log(`${mate.name} допомагає: +2.`, 'good'); playSFX('win'); }
+    else { S.pend.harm += 2; log(`${mate.name} заважає: −2.`, 'bad'); playSFX('lose'); }
+    saveState();
+    render();
+  },
+  cast(pid, idx){
+    if(S.phase !== 'enc' && S.phase !== 'idle') return;
+    const caster = S.players[pid];
+    if(caster.step === 5 && caster.side === 0){ log('Печатка на 6-й сходинці блокує магію!', 'bad'); playSFX('lose'); render(); return; }
+    if(S.castBy.includes(pid)) return;
+    const sp = caster.pocket[idx];
+    if(!sp) return;
+    const roller = cur();
+    caster.pocket.splice(idx,1);
+    S.castBy.push(pid);
+    playSpell(caster, sp, roller);
+    playSFX('magic');
+    saveState();
+    render();
+  },
+  roll(){
+    if(S.phase !== 'enc' || rolling) return;
+    rolling = true;
+    const dieEl = document.getElementById('live-die');
+    const btn = document.getElementById('btn-roll');
+    if(btn) btn.disabled = true;
+    let ticks = 0;
+    const iv = setInterval(()=>{
+      ticks++;
+      if(dieEl){
+        dieEl.className = 'die rolling';
+        dieEl.textContent = d20();
+      }
+      playSFX('roll');
+      if(ticks >= 8){
+        clearInterval(iv);
+        rolling = false;
+        finishRoll();
+      }
+    }, 55);
+  },
+  takeLoot(idx, mode){
+    if(S.phase !== 'loot') return;
+    const p = cur();
+    const card = S.loot[idx];
+    if(!card) return;
+    applyCard(p, card, mode || 'equip');
+    S.loot.splice(idx,1);
+    if(!S.loot.length) S.loot = null;
+    S.phase = S.loot ? 'loot' : 'result';
+    playSFX('click');
+    saveState();
+    render();
+  },
+  skipLoot(){
+    if(S.phase !== 'loot') return;
+    log(`${cur().name} відмовляється від решти скарбів.`);
+    S.loot = null;
+    S.phase = 'result';
+    playSFX('click');
+    saveState();
+    render();
+  },
+  cont(){
+    if(S.phase !== 'result' && S.phase !== 'loot') return;
+    S.result = null; S.loot = null; S.pend = null;
+    playSFX('click');
+    nextTurn();
+  },
+  playBossCard(){
+    if(S.phase !== 'boss') return;
+    if(!S.throneDeck.length){
+      log('Колода Трону порожня! Бос протримався без карт трону і перемагає!', 'gold');
+      S.over = true; S.winner = bossPlayer(); playSFX('crown'); saveState(); render(); return;
+    }
+    const card = S.throneDeck.pop();
+    log(`Бос відкриває карту трону: «${card.n}» (${card.t}).`, 'gold');
+    playSFX('magic');
+    const foes = S.players.filter(x => !x.isBoss);
+    if(card.e === 'guard') S.throneTokens = Math.min(6, S.throneTokens + 2);
+    else if(card.e === 'fear') S.throneTokens = Math.min(6, S.throneTokens + 3);
+    else if(card.e === 'curse' && foes.length){ pick(foes).debuffNext += 3; }
+    else if(card.e === 'wall' && foes.length){ pick(foes).skip = true; }
+    else if(card.e === 'tax'){ foes.forEach(f => { if(f.pocket.length) f.pocket.pop(); }); }
+    else if(card.e === 'steal' && foes.length){
+      const victim = pick(foes);
+      const lost = loseItem(victim);
+      if(lost) log(`Трон відбирає «${lost.name || lost.n}» у ${victim.name}.`, 'bad');
+    }
+    else if(card.e === 'swap' && foes.length >= 2){
+      const [a, b] = shuffle([...foes]);
+      const tmpStep = a.step, tmpSide = a.side;
+      a.step = b.step; a.side = b.side;
+      b.step = tmpStep; b.side = tmpSide;
+      log(`Зрада крові: ${a.name} та ${b.name} міняються місцями!`, 'bad');
+    }
+    else if(card.e === 'swap' && foes.length === 1){
+      stepBack(foes[0], 1);
+      log(`Зрада крові відкидає ${foes[0].name} на 1 крок!`, 'bad');
+    }
+    endBossTurn();
+  },
+  playAgain(){ S = null; saveState(); renderSplash(); }
+};
+
+function finishRoll(){
+  const p = cur(), pd = S.pend;
+  let r1 = d20(), r2 = d20();
+  let r = (p.step === 5 && p.side === 2) ? Math.min(r1, r2) : r1;
+  const b = playerBonus(p, pd.act);
+  const total = b + r + pd.help - pd.harm;
+  let ok, tag = '';
+  if(pd.auto){ ok = true; tag = ' · Свиток'; }
+  else if(r === 20){ ok = true; tag = ' · КРИТ'; }
+  else if(r === 1){
+    ok = false;
+    tag = p.relics.some(rel => rel.n === 'Щит долі') ? ' · Щит долі врятував!' : ' · ПРОВАЛ';
+  }
+  else ok = total >= pd.dc;
+  const lines = [
+    `<div class="die-wrap"><span class="die ${r===20?'crit':''}${r===1?'fail':''}">${r}</span><div>Бонус (${b}) + Кидок (${r})` +
+    (pd.help?` +${pd.help}`:'') + (pd.harm?` −${pd.harm}`:'') + ` = <b>${total}</b> проти DC <b>${pd.dc}</b>${tag}</div></div>`
+  ];
+  applyOutcome(p, pd, ok, r, lines);
+  p.temp = 0; p.debuffNext = 0;
+  S.phase = S.loot ? 'loot' : 'result';
+  playSFX(ok ? 'win' : 'lose');
+  saveState();
+  render();
+}
+
+function playSpell(caster, sp, roller){
+  log(`${caster.name} використовує «${sp.n}».`, 'magic');
+  if(sp.e === 'bonus' && S.pend){ S.pend.help += sp.v; }
+  else if(sp.e === 'penalty' && S.pend){ S.pend.harm += Math.abs(sp.v); }
+  else if(sp.e === 'pass' && S.pend){ S.pend.auto = true; }
+  else if(sp.e === 'steal'){
+    if(roller.pack.length){
+      const it = roller.pack.splice(rnd(roller.pack.length),1)[0];
+      if(caster.pack.length < CFG.PACK) caster.pack.push(it);
+      log(`«${it.name || it.n}» вкрадено у ${roller.name}.`, 'bad');
+    } else log('У цілі порожній рюкзак.', 'bad');
+  }
+  else if(sp.e === 'skip'){ roller.skip = true; log(`${roller.name} пропускає хід.`, 'bad'); }
+  else if(sp.e === 'lanePen' || sp.e === 'laneBon'){
+    S.players.filter(q => q.side === roller.side).forEach(q => { q.temp += sp.v; });
+  }
+  else if(sp.e === 'global'){ S.players.forEach(q => { q.temp += sp.v; }); }
+  else if(sp.e === 'quake'){
+    S.players.forEach(q => { if(!q.isBoss && q.step > 0) stepBack(q, 1); });
+    log('Землетрус! Усі (окрім захищених реліквією) відкочуються на 1 крок.', 'bad');
+  }
+  else if(sp.e === 'summon' && S.pend){ S.pend.dc += sp.v; }
+}
+
+function beginEnc(p, data){
+  S.pend = { help:0, harm:0, auto:false, ...data };
+  if(data.act !== 'throne'){
+    const m = monsterHere(p);
+    if(m && m.abi === 'hex') S.pend.harm += 2;
+  }
+  S.castBy = [];
+  S.phase = 'enc';
+  playSFX('click');
+  saveState();
+  render();
+}
+
+function resolvePvp(attacker, defender){
+  const ra = d20(), rd = d20();
+  const ta = playerBonus(attacker, 'pvp') + ra;
+  const td = playerBonus(defender, 'pvp') + rd;
+  const attackerWins = ta > td;
+  const winner = attackerWins ? attacker : defender;
+  const loser  = attackerWins ? defender : attacker;
+  const lines = [
+    `<b>${esc(attacker.name)}</b>: d20(${ra}) + ${playerBonus(attacker,'pvp')} = <b>${ta}</b>`,
+    `<b>${esc(defender.name)}</b>: d20(${rd}) + ${playerBonus(defender,'pvp')} = <b>${td}</b>`
+  ];
+  if(loser.step > 0 && stepBack(loser, 1)){ lines.push(`${loser.name} відкочується на крок назад.`); }
+  if(loser.pack.length){
+    const it = loser.pack.splice(rnd(loser.pack.length),1)[0];
+    if(winner.pack.length < CFG.PACK) winner.pack.push(it);
+    lines.push(`${winner.name} забирає «${it.name || it.n}» з рюкзака.`);
+  }
+  S.result = { win: attackerWins, title: attackerWins ? 'НАПАД ВДАВСЯ' : 'НАПАД ВІДБИТО', lines };
+  S.phase = 'result';
+  playSFX(attackerWins ? 'win' : 'lose');
+  log(`${attacker.name} нападає на ${defender.name}: ${attackerWins?'перемога':'поразка'}.`, attackerWins?'bad':'good');
+  saveState();
+  render();
+}
+
+function applyOutcome(p, pd, ok, roll, lines){
+  const startStep = p.step;
+  const m = pd.act !== 'throne' ? monsterHere(p) : null;
+
+  if(pd.act === 'throne'){
+    if(ok){ S.result = { win:true, title:'ТРОН ВЗЯТО', lines }; coronate(p); playSFX('crown'); }
+    else { S.result = { win:false, title:'ТРОН УТРИМАНО', lines }; lines.push('Трон вистояв.'); }
+    return;
+  }
+
+  if(ok){
+    let drawN = 0, title = 'ПРОЙДЕНО';
+    if(pd.act === 'fight'){ p.step = Math.min(CFG.STEPS-1, p.step + 1); drawN = 2; }
+    else if(pd.act === 'search'){ drawN = 1; title = 'ОБШУК'; }
+    else if(pd.act === 'sneak'){ p.step = Math.min(CFG.STEPS-1, p.step + 1); title = 'ПРОКРАВСЯ'; }
+    S.result = { win:true, title, lines };
+    lines.push(`Крок: ${p.step + 1} з ${CFG.STEPS}.`);
+    if(drawN && !pd.auto) grantLoot(startStep, drawN);
+    log(`${p.name}: ${title.toLowerCase()}.`, 'good');
+  } else {
+    let extra = 'Втрачений хід.';
+    if(roll === 1 && !p.relics.some(r => r.n === 'Щит долі')){
+      const lost = loseItem(p);
+      extra = lost ? `Критичний провал: «${lost.name || lost.n}» знищено.` : 'Критичний провал!';
+      if(p.step > 0) stepBack(p, 1);
+    } else if(m){
+      if(m.abi === 'push' && p.step > 0){
+        extra = stepBack(p, 2) ? 'Відкат на 2 кроки назад!' : 'Талісман життя захистив від відкату!';
+      }
+      else if(m.abi === 'drain'){ p.debuffNext += 1; extra = 'Втрата сили: −1 до наступного кидка.'; }
+      else if(m.abi === 'curse' || m.abi === 'poison'){ p.debuffNext += 2; extra = 'Прокляття/отрута: −2 до наступного кидка.'; }
+      else if(m.abi === 'petrify'){ p.skip = true; extra = 'Окам’яніння: пропуск наступного ходу.'; }
+      else if(m.abi === 'song' && roll <= 5){ p.skip = true; extra = 'Пісня сирени: пропуск наступного ходу.'; }
+      else if(m.abi === 'regen'){ m.regen = (m.regen || 0) + 1; extra = 'Троль регенерує: DC +1 наступного разу.'; }
+      else if(m.abi === 'breath'){ if(p.pocket.length) p.pocket.pop(); extra = 'Дракон спопелив карту магії!'; }
+    }
+    S.result = { win:false, title:'ПРОВАЛ', lines };
+    lines.push(extra);
+    log(`${p.name}: провал проти ${m?m.n:'монстра'}.`, 'bad');
+  }
+}
+
+function coronate(winner){
+  S.players.forEach(x => x.isBoss = false);
+  winner.isBoss = true; winner.step = CFG.STEPS - 1;
+  S.boss = { playerId: winner.id };
+  S.bossRounds = CFG.BOSS_ROUNDS;
+  S.throneTokens = Math.min(6, S.throneTokens + 1);
+  log(`👑 ${winner.name} стає БОСОМ! DC Трону зростає до ${currentThroneDC()}.`, 'gold');
+}
+
+function nextTurn(){
+  S.pend = null; S.result = null; S.loot = null; S.castBy = [];
+  if(S.over) return;
+  const n = S.players.length;
+  S.turn = (S.turn + 1) % n;
+  if(S.turn === 0){
+    S.players.forEach(p => p.presenceUsed = false);
+    if(!bossExists()){
+      S.sleepRounds--;
+      log(`Трон спить... Лишилось кіл: ${S.sleepRounds}`, 'magic');
+      if(S.sleepRounds <= 0){ triggerAwakenedThrone(); }
+    }
+  }
+  const now = cur();
+  now.moved = false;
+  if(now.skip){
+    now.skip = false;
+    log(`${now.name} пропускає хід.`, 'bad');
+    nextTurn(); return;
+  }
+  if(bossExists() && now.id === S.boss.playerId){ S.phase = 'boss'; log('Хід Боса.', 'gold'); }
+  else { S.phase = 'idle'; }
+  saveState();
+  render();
+}
+
+function triggerAwakenedThrone(){
+  if(!S.throneDeck.length){
+    log('Трон прокинувся, використав усі карти і знищив усіх! Трон перемагає!', 'bad');
+    S.over = true; S.winner = { name:'Сплячий Трон' }; saveState(); render(); return;
+  }
+  const card = S.throneDeck.pop();
+  log(`🌑 Сплячий Трон ПРОКИНУВСЯ і розігрує «${card.n}» (${card.t})!`, 'bad');
+  S.players.forEach(f => f.debuffNext += 1);
+}
+
+function endBossTurn(){
+  S.bossRounds--;
+  if(S.bossRounds <= 0){
+    S.over = true; S.winner = bossPlayer();
+    log(`👑 ${S.winner.name} втримав Трон 3 кола і перемагає в грі!`, 'gold');
+    playSFX('crown');
+    saveState();
+    render(); return;
+  }
+  nextTurn();
+}
+
+function boardSVG(){
+  const out = [];
+  const A = x => out.push(x);
+
+  const iso = (x, y, z) => {
+    const isoX = (x - y) * 0.866;
+    const isoY = (x + y) * 0.5 - z;
+    return { x: isoX + 550, y: isoY + 450 };
+  };
+
+  A('<svg class="board-svg" viewBox="0 0 1100 1100" xmlns="http://www.w3.org/2000/svg" style="background:#0d0b09;">');
+  A('<defs>' +
+    '<linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0d9a6"/><stop offset="100%" stop-color="#7a5a22"/></linearGradient>' +
+    '<linearGradient id="stepGrad1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4a3c2b"/><stop offset="100%" stop-color="#211a12"/></linearGradient>' +
+    '<linearGradient id="stepGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5a4830"/><stop offset="100%" stop-color="#2a2116"/></linearGradient>' +
+    '<linearGradient id="throneGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe9bd"/><stop offset="50%" stop-color="#e0ae4e"/><stop offset="100%" stop-color="#33240f"/></linearGradient>' +
+    '<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.8"/></filter>' +
+    '<radialGradient id="vignette" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#0d0b09" stop-opacity="0"/><stop offset="100%" stop-color="#0d0b09" stop-opacity="1"/></radialGradient>' +
+    '</defs>');
+
+  A('<rect width="1100" height="1100" fill="#0d0b09"/>');
+  A('<ellipse cx="550" cy="650" rx="400" ry="200" fill="#000" opacity="0.6" filter="url(#shadow)"/>');
+
+  const levels = [
+    { r: 400, h: 40, z: 0, fill: 'url(#stepGrad1)' },
+    { r: 300, h: 80, z: 40, fill: 'url(#stepGrad2)' },
+    { r: 200, h: 120, z: 80, fill: 'url(#stepGrad1)' },
+    { r: 100, h: 160, z: 120, fill: 'url(#stepGrad2)' }
+  ];
+
+  levels.forEach(lvl => {
+    const p1 = iso(-lvl.r, -lvl.r, lvl.z);
+    const p2 = iso(lvl.r, -lvl.r, lvl.z);
+    const p3 = iso(lvl.r, lvl.r, lvl.z);
+    const p4 = iso(-lvl.r, lvl.r, lvl.z);
+    const topPath = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y} L ${p3.x} ${p3.y} L ${p4.x} ${p4.y} Z`;
+    const b1 = iso(-lvl.r, lvl.r, lvl.z - lvl.h);
+    const b2 = iso(lvl.r, lvl.r, lvl.z - lvl.h);
+    A(`<path d="M ${p1.x} ${p1.y} L ${p4.x} ${p4.y} L ${b1.x} ${b1.y} L ${iso(-lvl.r, -lvl.r, lvl.z - lvl.h).x} ${iso(-lvl.r, -lvl.r, lvl.z - lvl.h).y} Z" fill="#151210" stroke="#2b231c" stroke-width="2"/>`);
+    A(`<path d="M ${p4.x} ${p4.y} L ${p3.x} ${p3.y} L ${b2.x} ${b2.y} L ${b1.x} ${b1.y} Z" fill="#1e1811" stroke="#2b231c" stroke-width="2"/>`);
+    A(`<path d="${topPath}" fill="${lvl.fill}" stroke="#3a2f26" stroke-width="2"/>`);
+  });
+
+  const tp1 = iso(-50, -50, 160), tp2 = iso(50, -50, 160), tp3 = iso(50, 50, 160), tp4 = iso(-50, 50, 160);
+  const tp1_b = iso(-50, -50, 120), tp2_b = iso(50, -50, 120), tp3_b = iso(50, 50, 120), tp4_b = iso(-50, 50, 120);
+  A(`<path d="M ${tp1_b.x} ${tp1_b.y} L ${tp4_b.x} ${tp4_b.y} L ${tp3_b.x} ${tp3_b.y} L ${tp2_b.x} ${tp2_b.y} Z" fill="#000" opacity="0.5"/>`);
+  A(`<path d="M ${tp1_b.x} ${tp1_b.y} L ${tp4_b.x} ${tp4_b.y} L ${tp4.x} ${tp4.y} L ${tp1.x} ${tp1.y} Z" fill="#7a5a22"/>`);
+  A(`<path d="M ${tp4_b.x} ${tp4_b.y} L ${tp3_b.x} ${tp3_b.y} L ${tp3.x} ${tp3.y} L ${tp4.x} ${tp4.y} Z" fill="#4a3612"/>`);
+  A(`<path d="M ${tp1.x} ${tp1.y} L ${tp2.x} ${tp2.y} L ${tp3.x} ${tp3.y} L ${tp4.x} ${tp4.y} Z" fill="url(#throneGrad)" stroke="#ffe9bd" stroke-width="2"/>`);
+
+  const tc = iso(0, 0, 160);
+  if(S.pend && S.pend.act === 'throne'){
+    A(`<circle cx="${tc.x}" cy="${tc.y}" r="42" fill="none" stroke="#e0ae4e" stroke-width="3" class="pulse-ring"/>`);
+  }
+  A(`<text x="${tc.x}" y="${tc.y - 5}" text-anchor="middle" font-size="14" font-weight="bold" fill="#33240f">DC</text>`);
+  A(`<text x="${tc.x}" y="${tc.y + 12}" text-anchor="middle" font-size="18" font-weight="bold" fill="#33240f">${currentThroneDC()}</text>`);
+
+  const activePlayer = cur();
+  for(let side=0; side<4; side++){
+    for(let i=0; i<CFG.STEPS; i++){
+      const angle = (side * Math.PI / 2) + Math.PI / 4;
+      const dist = 350 - (i * 50);
+      const pt = iso(Math.cos(angle) * dist, Math.sin(angle) * dist, 40 + i * 20);
+      const m = S.monsters[side][i];
+      const dcVal = CFG.DC[i] + (m.regen || 0);
+      const dcColor = i < 2 ? '#6aa864' : (i < 4 ? '#e0ae4e' : '#c14734');
+      const isActiveCell = activePlayer && !activePlayer.isBoss && activePlayer.side === side && activePlayer.step === i;
+
+      A(`<ellipse cx="${pt.x}" cy="${pt.y + 5}" rx="28" ry="14" fill="#000" opacity="0.5"/>`);
+      if(isActiveCell){
+        A(`<circle cx="${pt.x}" cy="${pt.y}" r="30" fill="none" stroke="#e0ae4e" stroke-width="3" class="pulse-ring"/>`);
+      }
+      A(`<circle cx="${pt.x}" cy="${pt.y}" r="26" fill="#2a1712" stroke="${isActiveCell?'#ffe9bd':dcColor}" stroke-width="${isActiveCell?4:3}"/>`);
+
+      let icon = '👹';
+      if(m.abi === 'fast' || m.abi === 'duel') icon = '⚡';
+      else if(m.abi === 'web' || m.abi === 'labyrinth') icon = '🕸️';
+      else if(m.abi === 'push') icon = '💥';
+      else if(m.abi === 'hex' || m.abi === 'curse') icon = '🔮';
+      else if(m.abi === 'petrify') icon = '👁️';
+      else if(m.abi === 'phase') icon = '👻';
+      else if(m.abi === 'breath') icon = '🔥';
+
+      A(`<text x="${pt.x}" y="${pt.y + 8}" text-anchor="middle" font-size="24">${icon}</text>`);
+      A(`<circle cx="${pt.x + 18}" cy="${pt.y - 15}" r="10" fill="#120f0c" stroke="${dcColor}" stroke-width="1.5"/>`);
+      A(`<text x="${pt.x + 18}" y="${pt.y - 11}" text-anchor="middle" font-size="10" font-weight="bold" fill="#e8ddc9">${dcVal}</text>`);
+      A(`<title>${esc(m.n)}: ${esc(m.txt)}</title>`);
+    }
+  }
+
+  S.players.forEach((p, idx)=>{
+    let pt;
+    if(p.isBoss){ pt = iso(0, 0, 175); }
+    else {
+      const angle = (p.side * Math.PI / 2) + Math.PI / 4;
+      const dist = 350 - (p.step * 50);
+      pt = iso(Math.cos(angle) * dist, Math.sin(angle) * dist, 40 + p.step * 20 + 5);
+    }
+    const offX = (idx % 2 === 0 ? -10 : 10);
+    const offY = (idx > 1 ? 6 : -6);
+    const cx = pt.x + offX, cy = pt.y + offY;
+    const color = PLAYER_COLORS[p.id%4];
+
+    A(`<ellipse cx="${cx}" cy="${cy + 2}" rx="10" ry="4" fill="#000" opacity="0.8"/>`);
+    const path = `M ${cx} ${cy - 22} C ${cx - 8} ${cy - 22}, ${cx - 12} ${cy - 12}, ${cx - 10} ${cy + 2} L ${cx + 10} ${cy + 2} C ${cx + 12} ${cy - 12}, ${cx + 8} ${cy - 22}, ${cx} ${cy - 22} Z`;
+    A(`<path d="${path}" fill="${color}" stroke="${p.id===S.turn?'#ffe9bd':'#111'}" stroke-width="${p.id===S.turn?2.5:1.5}" filter="url(#shadow)"/>`);
+    const eyeColor = p.isBoss ? '#ffe9bd' : '#fff';
+    A(`<circle cx="${cx - 3}" cy="${cy - 12}" r="1.5" fill="${eyeColor}"/>`);
+    A(`<circle cx="${cx + 3}" cy="${cy - 12}" r="1.5" fill="${eyeColor}"/>`);
+    if(p.isBoss){
+      const crownY = cy - 26;
+      A(`<path d="M ${cx - 8} ${crownY} L ${cx - 8} ${crownY - 6} L ${cx - 4} ${crownY - 2} L ${cx} ${crownY - 8} L ${cx + 4} ${crownY - 2} L ${cx + 8} ${crownY - 6} L ${cx + 8} ${crownY} Z" fill="#e0ae4e" stroke="#ffe9bd" stroke-width="1"/>`);
+    }
+  });
+
+  A('<rect width="1100" height="1100" fill="url(#vignette)" pointer-events="none"/>');
+  A('</svg>');
+  return out.join('');
+}
+
+function renderSplash(){
+  const saved = loadState();
+  document.getElementById('app').innerHTML = `
+    <div class="splash">
+      <h1>ТРОН</h1>
+      <div class="tag">Настільна гра · Версія 2.0 (Ізометрична піраміда, звук, автозбереження)</div>
+      <p>Трон порожній. Четверо сміливців підіймаються сходами піраміди — кожен своєю стороною. Здолайте монстрів, використовуйте магію, реліквії та скарби. Хто перший сяде на трон — стане Босом. Але втримати трон ще складніше, ніж здобути!</p>
+      <div class="pick">
+        ${saved ? `<button class="primary" style="border-color:var(--green);background:linear-gradient(#2d5a29,#1e3d1b)" data-act="resume">▶ Продовжити партію</button>` : ''}
+        <button class="primary" data-act="start" data-args='[2]'>2 гравці</button>
+        <button class="primary" data-act="start" data-args='[3]'>3 гравці</button>
+        <button class="primary" data-act="start" data-args='[4]'>4 гравці</button>
+      </div>
+      <details>
+        <summary>Що нового у v2.0?</summary>
+        <ul>
+          <li>Анімований кидок кубика <b>d20</b> із візуальними ефектами та звуком (Web Audio API).</li>
+          <li>Автозбереження партії у браузері (можна продовжити після оновлення сторінки).</li>
+          <li>Пульсуюча підсвітка активної клітинки та Трону на ізометричній мапі.</li>
+          <li>Повністю підключені здібності: <b>Талісман життя</b> (захист від відкату), <b>Троль (regen)</b>, <b>Привид (ігнор броні)</b> та карта Трону <b>Крадіжка</b>.</li>
+          <li>Покращені підказки на картках спорядження, магії та реліквій.</li>
+        </ul>
+      </details>
+    </div>`;
+}
+
+function renderSetup(n){
+  document.getElementById('app').innerHTML = `
+    <div class="splash">
+      <h1>ТРОН</h1>
+      <div class="tag">Хто йде нагору?</div>
+      <div class="setup">
+        ${Array.from({length:n}, (_,i)=>`
+          <div class="setuprow">${badge(i)}
+            <input class="namein" data-i="${i}" maxlength="14" value="Гравець ${i+1}">
+          </div>`).join('')}
+      </div>
+      <div class="pick">
+        <button class="primary" data-act="begin" data-args='[${n}]'>Почати</button>
+        <button data-act="playAgain">Назад</button>
+      </div>
+    </div>`;
+}
+
+function headerHTML(){
+  const p = cur();
+  let st = `Хід: <b>${esc(p.name)}</b> · бонус <b>+${playerBonus(p)}</b>`;
+  if(bossExists()) st += `<br><span class="gold">👑 ${esc(bossPlayer().name)} · DC ${currentThroneDC()} · Кіл: ${S.bossRounds}</span>`;
+  else st += `<br><span class="gold">Трон: DC ${currentThroneDC()} · Спить: ${S.sleepRounds}</span>`;
+  return `<header>
+    <h1>ТРОН</h1>
+    <div class="hcontrols">
+      <button class="tiny ghost" data-act="toggleSound">${soundOn ? '🔊 Звук' : '🔇 Тиша'}</button>
+      <button class="tiny ghost" data-act="playAgain">↺ Нова гра</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="status">${st}</div>
+  </header>`;
+}
+
+function playersHTML(){
+  return S.players.map(p=>{
+    const isTurn = p.id === S.turn;
+    const slots = ['weapon','armor'].map(k=>{
+      const it = p.slots[k];
+      return it ? `<span class="chip" title="${it.vp ? `Скрадання +${it.vp}` : 'Бойовий бонус'}">${k==='weapon'?'⚔':'🛡'}: ${esc(it.name)} +${it.p}</span>`
+                : `<span class="chip empty">${k==='weapon'?'⚔':'🛡'}: —</span>`;
+    }).join('');
+    const relics = p.relics.length ? p.relics.map(r => `<span class="chip relic" title="${esc(r.t)}">💎 ${esc(r.n)}</span>`).join('') : '';
+    const pockets = p.pocket.length ? p.pocket.map(c => `<span class="chip spell" title="${esc(c.t)}">🔮 ${esc(c.n)}</span>`).join('') : `<span class="chip empty">магія: —</span>`;
+    const pack = p.pack.length ? p.pack.map(c=>`<span class="chip pack" title="${esc(c.t || '')}">🎒 ${esc(c.name || c.n)}</span>`).join('') : `<span class="chip empty">🎒 —</span>`;
+    const roller = (S.phase === 'enc') ? cur() : null;
+    const canPresence = roller && p.id !== roller.id && sameSquare(p, roller) && !p.presenceUsed;
+    return `<div class="pcard ${isTurn?'turn':''} ${p.isBoss?'boss':''}">
+      <div class="phead"><span class="pname">${badge(p.id)} ${p.isBoss?'👑 ':''}${esc(p.name)}</span>
+        <span class="chip">${p.isBoss?'трон':SIDE_NAMES[p.side]+' · '+(p.step+1)}</span></div>
+      <div class="pstat">бонус <b>+${playerBonus(p)}</b>${p.debuffNext?` <span style="color:var(--blood)">(−${p.debuffNext} наст.)</span>`:''}</div>
+      <div class="chips">${slots}</div>
+      ${relics ? `<div class="chips" style="margin-top:3px">${relics}</div>` : ''}
+      <div class="chips" style="margin-top:3px">${pockets}</div>
+      <div class="chips" style="margin-top:3px">${pack}</div>
+      ${canPresence ? `<div class="chips" style="margin-top:5px">
+        <button class="tiny" data-act="presence" data-args='[${p.id},1]'>+2 допомогти</button>
+        <button class="tiny danger" data-act="presence" data-args='[${p.id},-1]'>−2 завадити</button></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function centerHTML(){
+  const p = cur();
+  if(S.phase === 'enc')    return encHTML(p);
+  if(S.phase === 'result') return resultHTML();
+  if(S.phase === 'loot')   return lootHTML(p);
+  if(S.phase === 'boss')   return bossHTML(p);
+  return idleHTML(p);
+}
+
+function idleHTML(p){
+  if(p.isBoss) return `<div class="panel"><div class="turn-head">Ти — Бос.</div></div>`;
+  const mates = S.players.filter(q => q.id !== p.id && sameSquare(p, q));
+  const atTop = p.step === CFG.STEPS - 1;
+  const m = monsterHere(p);
+  const dcVal = CFG.DC[p.step] + (m && m.regen ? m.regen : 0);
+  let main = '';
+  if(atTop){
+    main = `<button class="act-btn primary" data-act="choose" data-args='["throne"]'>
+      <b>👑 Штурм трону</b><small>DC ${currentThroneDC()} · стати Босом</small></button>`;
+  } else {
+    const sneakOff = !!(m && (m.abi === 'fast' || m.abi === 'slow'));
+    main = `<button class="act-btn primary" data-act="choose" data-args='["fight"]'>
+        <b>⚔ Бій</b><small>DC ${dcVal} · +1 крок, 2 скарби</small></button>
+      <button class="act-btn" data-act="choose" data-args='["search"]'>
+        <b>🔍 Обшук</b><small>DC ${dcVal-2} · 1 скарб</small></button>
+      <button class="act-btn" data-act="choose" data-args='["sneak"]' ${sneakOff?'disabled':''}>
+        <b>🥷 Скрадання</b><small>${sneakOff?'заблоковано':`DC ${dcVal-4} · +1 крок`}</small></button>`;
+  }
+  const rival = mates.length
+    ? `<button class="act-btn danger" data-act="choose" data-args='["pvp",${mates[0].id}]'>
+         <b>🗡 Напасти на ${esc(mates[0].name)}</b><small>d20 проти d20</small></button>`
+    : '';
+  const move = (p.moved && !p.relics.some(r => r.n === 'Чобітки вітру')) ? '' : `
+    <button class="act-btn" data-act="move" data-args='[-1]'>
+      <b>↶ ${SIDE_NAMES[(p.side+3)%4]}</b><small>перехід</small></button>
+    <button class="act-btn" data-act="move" data-args='[1]'>
+      <b>↷ ${SIDE_NAMES[(p.side+1)%4]}</b><small>перехід</small></button>`;
+  return `
+    <div class="panel">
+      <div class="turn-head">Хід: <b>${esc(p.name)}</b> · ${SIDE_NAMES[p.side]}, крок ${p.step+1} з ${CFG.STEPS}</div>
+      <h2 class="big">${atTop ? 'Останній крок' : 'Смуга ' + SIDE_NAMES[p.side].toLowerCase()}</h2>
+      <div class="sub">Бонус <b style="color:var(--ink)">+${playerBonus(p)}</b>. ${atTop ? 'Вище — тільки трон.' : 'Перед тобою монстр.'}</div>
+      ${m ? `<div class="monster" style="margin-bottom:12px">
+        <div class="mtype">СХОДИНКА ${p.step+1} З ${CFG.STEPS}</div>
+        <h2>${esc(m.n)}</h2>
+        <div class="sub" style="margin:6px 0 0">DC <b style="color:var(--ink)">${dcVal}</b><br><span style="color:var(--violet)">${esc(m.txt)}</span></div>
+      </div>` : ''}
+      <div class="actions">${main}${rival}${move}</div>
+      ${spellBar(p)}
+    </div>`;
+}
+
+function spellBar(roller){
+  const out = [];
+  S.players.forEach(p => {
+    if(S.castBy.includes(p.id)) return;
+    p.pocket.forEach((c,i) => {
+      if(c.s === 'self' && p.id !== roller.id) return;
+      if(c.s === 'enemy' && p.id === roller.id) return;
+      out.push(`<button class="tiny magic" title="${esc(c.t)}" data-act="cast" data-args='[${p.id},${i}]'>
+        🔮 ${esc(c.n)} <span style="opacity:.55">${esc(p.name.replace('Гравець ','Г'))}</span></button>`);
+    });
+  });
+  return out.length ? `<div class="spellbar"><div class="sbtitle">МАГІЯ — одна карта за кидок</div>${out.join('')}</div>` : '';
+}
+
+function encHTML(p){
+  const pd = S.pend;
+  const label = { fight:'БІЙ', search:'ОБШУК', sneak:'СКРАДАННЯ', throne:'ШТУРМ ТРОНУ' }[pd.act] || 'БІЙ';
+  const m = pd.act !== 'throne' ? monsterHere(p) : null;
+  return `
+    <div class="panel">
+      <div class="monster ${pd.act==='throne'?'boss':''}" style="margin-bottom:0">
+        <div class="mtype">${pd.act==='throne'?'ТРОН':'СХОДИНКА '+(p.step+1)+' · '+label}</div>
+        <h2>${m?esc(m.n):'Трон'}</h2>
+        <div class="sub" style="margin-top:10px; font-size:16px; color:var(--ink)">
+          Бонус: <b>+${playerBonus(p, pd.act)}</b>
+          ${pd.help?` <span style="color:var(--green)">+ ${pd.help}</span>`:''}
+          ${pd.harm?` <span style="color:var(--blood)">− ${pd.harm}</span>`:''}
+          &nbsp;|&nbsp; DC: <b>${pd.dc}</b>
+        </div>
+      </div>
+      ${spellBar(p)}
+      <div class="die-wrap">
+        <span id="live-die" class="die">20</span>
+        <button id="btn-roll" class="primary" style="padding:12px 20px;font-size:15px" data-act="roll">🎲 Кинути d20</button>
+      </div>
+    </div>`;
+}
+
+function resultHTML(){
+  const r = S.result;
+  return `<div class="panel">
+    <div class="resultbox ${r.win?'win':'lose'}">
+      <h2>${esc(r.title)}</h2>
+      ${r.lines.map(l=>`<p>${l}</p>`).join('')}
+    </div>
+    <div class="actions"><button class="primary" data-act="cont">Далі →</button></div>
+  </div>`;
+}
+
+function lootHTML(p){
+  const r = S.result;
+  const cards = S.loot.map((c,i)=>{
+    const isItem = c.kind === 'item';
+    return `<div class="lootcard">
+      <div class="lt">${isItem ? (c.slot==='weapon'?'ЗБРОЯ':'БРОНЯ') : (c.kind==='relic'?'РЕЛІКВІЯ':'МАГІЯ')}</div>
+      <div class="ln">${esc(c.name || c.n)}</div>
+      <div class="lp">${isItem ? '+'+c.p : esc(c.t)}</div>
+      <div style="margin-top:9px; display:flex; gap:5px; flex-wrap:wrap">
+        ${isItem ? `<button class="tiny primary" data-act="takeLoot" data-args='[${i},"equip"]'>Надягнути</button>` : `<button class="tiny primary" data-act="takeLoot" data-args='[${i},"equip"]'>Взяти</button>`}
+        ${isItem ? `<button class="tiny" data-act="takeLoot" data-args='[${i},"pack"]'>У рюкзак</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="panel">
+    <div class="resultbox ${r.win?'win':'lose'}" style="margin-bottom:12px">
+      <h2>${esc(r.title)}</h2>${r.lines.map(l=>`<p>${l}</p>`).join('')}
+    </div>
+    <h3 style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)">Здобич (обери)</h3>
+    <div class="lootgrid">${cards || '<span class="sub">порожньо</span>'}</div>
+    <div class="actions"><button data-act="skipLoot">Пропустити решту</button></div>
+  </div>`;
+}
+
+function bossHTML(p){
+  return `<div class="panel">
+    <div class="turn-head">Ти — <b>БОС</b>. Кіл до перемоги: <b>${S.bossRounds}</b>.</div>
+    <div class="monster boss" style="margin-bottom:0">
+      <div class="mtype">ТРОН</div>
+      <h2>Володар Трону</h2>
+      <div class="sub" style="margin:8px 0 0;color:#cdb98d">Карт трону залишилось: ${S.throneDeck.length}</div>
+    </div>
+    <div class="actions"><button class="primary" data-act="playBossCard">Відкрити карту трону і завершити хід</button></div>
+  </div>`;
+}
+
+function render(){
+  if(!S){ renderSplash(); return; }
+  if(S.over){
+    document.getElementById('app').innerHTML = `
+      <div class="splash">
+        <h1>КІНЕЦЬ</h1>
+        <div class="tag" style="color:var(--gold);font-size:22px">👑 ${esc(S.winner.name)} перемагає</div>
+        <div class="pick"><button class="primary" data-act="playAgain">Нова гра</button></div>
+      </div>`;
+    return;
+  }
+  document.getElementById('app').innerHTML = `
+    ${headerHTML()}
+    <div class="board">
+      <aside>
+        <div class="panel" style="padding:6px">${boardSVG()}</div>
+        <div class="panel" style="margin-top:12px"><h3>Гравці</h3>${playersHTML()}</div>
+      </aside>
+      <main class="center panel" style="border:0;background:transparent;padding:0">${centerHTML()}</main>
+      <aside class="panel"><h3>Хроніка</h3>
+        <div class="log">${S.log.slice(0,50).map(l=>`<div class="l ${l.cls}">${esc(l.msg)}</div>`).join('')}</div>
+      </aside>
+    </div>`;
+}
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]');
+  if(!el) return;
+  const fn = ACT[el.dataset.act];
+  if(!fn) return;
+  let args = [];
+  try { args = JSON.parse(el.dataset.args || '[]'); } catch(e){}
+  fn(...args);
+});
+
+renderSplash();
+
+})();
+</script>
+</body>
+</html>
